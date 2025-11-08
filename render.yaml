@@ -1,0 +1,19 @@
+# Render.com deployment configuration
+services:
+  - type: web
+    name: updatebot
+    env: node
+    plan: free
+    buildCommand: yarn install
+    startCommand: node updateBot.js
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: USER_ID
+        value: 777781655313580065
+      - key: THRESHOLD_INCREMENT
+        value: 0.001
+      - key: CHECK_INTERVAL
+        value: 60000
+      - key: COINGECKO_API_URL
+        value: https://api.coingecko.com/api/v3
