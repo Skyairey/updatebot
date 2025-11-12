@@ -16,6 +16,24 @@ class PriceMonitor {
         this.intervalId = null;
         this.alertSent = false;
         this.isRunning = false;
+        this.priceCheckCount = 0; // Track how many checks we've done
+        this.sendUpdatesEvery = config.sendUpdatesEvery || 10; // Base interval
+        this.nextUpdateAt = this.generateRandomUpdateInterval(); // Random interval for next update
+    }
+
+    /**
+     * Generate a random update interval to avoid detection patterns
+     * Returns a random number between 4-8 minutes (if checking every minute)
+     * @returns {number} Random interval for next update
+     */
+    generateRandomUpdateInterval() {
+        const baseInterval = this.sendUpdatesEvery; // e.g., 5
+        const minInterval = Math.max(1, baseInterval - 2); // e.g., 3
+        const maxInterval = baseInterval + 3; // e.g., 8
+        
+        const randomInterval = Math.floor(Math.random() * (maxInterval - minInterval + 1)) + minInterval;
+        console.log(`🎲 Next price update in ${randomInterval} checks (~${randomInterval} minutes)`);
+        return randomInterval;
     }
 
     /**
@@ -51,6 +69,7 @@ class PriceMonitor {
         console.log(`🔍 Starting HOME price monitoring...`);
         console.log(`🎯 Threshold increment: $${this.thresholdIncrement} (alerts on round levels like $0.02200, $0.02300, etc.)`);
         console.log(`⏱️  Check interval: ${this.checkInterval / 1000} seconds`);
+        console.log(`🎲 Random updates: Every ${this.sendUpdatesEvery - 2}-${this.sendUpdatesEvery + 3} minutes (randomized)`);
 
         this.isRunning = true;
         
@@ -88,9 +107,18 @@ class PriceMonitor {
             
             console.log(`💰 Current HOME price: $${this.coinGecko.formatPrice(currentPrice)} ${this.coinGecko.formatChange(priceData.change24h)}`);
 
+            this.priceCheckCount++;
+
             // Check if threshold conditions are met
             if (this.shouldSendAlert(currentPrice)) {
                 await this.sendAlert(priceData);
+            }
+            // Send regular price updates at random intervals
+            else if (this.priceCheckCount >= this.nextUpdateAt) {
+                await this.sendPriceUpdate(priceData);
+                // Reset counter and generate new random interval
+                this.priceCheckCount = 0;
+                this.nextUpdateAt = this.generateRandomUpdateInterval();
             }
 
             this.lastPrice = currentPrice;
@@ -165,6 +193,35 @@ class PriceMonitor {
     }
 
     /**
+     * Send regular price update to Discord
+     * @param {Object} priceData - Price data from CoinGecko
+     */
+    async sendPriceUpdate(priceData) {
+        try {
+            const currentPrice = priceData.price;
+            const nextUpLevel = Math.ceil(currentPrice / this.thresholdIncrement) * this.thresholdIncrement;
+            const nextDownLevel = Math.floor(currentPrice / this.thresholdIncrement) * this.thresholdIncrement;
+            
+            console.log(`📊 Sending randomized price update: $${currentPrice.toFixed(6)}`);
+
+            // Create price update embed
+            const embed = this.discord.createPriceUpdate(priceData, nextUpLevel, nextDownLevel);
+
+            // Send DM if specified (prioritizing DM over channel)
+            if (this.userId) {
+                await this.discord.sendDM(this.userId, embed);
+            } else if (this.channelId) {
+                await this.discord.sendMessage(this.channelId, embed);
+            }
+
+            console.log('✅ Randomized price update sent successfully');
+
+        } catch (error) {
+            console.error('❌ Error sending price update:', error.message);
+        }
+    }
+
+    /**
      * Get current monitoring status
      * @returns {Object} Status information
      */
@@ -175,6 +232,8 @@ class PriceMonitor {
             lastPrice: this.lastPrice,
             lastTriggeredLevel: this.lastTriggeredLevel,
             checkInterval: this.checkInterval,
+            priceCheckCount: this.priceCheckCount,
+            nextUpdateAt: this.nextUpdateAt,
             uptime: this.isRunning ? Date.now() - this.startTime : 0
         };
     }

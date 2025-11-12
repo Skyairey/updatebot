@@ -122,9 +122,24 @@ class DiscordService {
     const color = isUp ? 0x00ff00 : 0xff0000;
     const emoji = isUp ? "🚀" : "📉";
     const direction = isUp ? "reached" : "dropped to";
+    const changeText = priceData.change24h >= 0 ? "+" : "";
+
+    // Create comprehensive message in case embed fails
+    const fullMessage = `🚨 **HOME PRICE ALERT!** ${emoji}
+
+💰 **Current Price:** $${priceData.price.toFixed(6)}
+🎯 **Level ${direction.toUpperCase()}:** $${level.toFixed(5)}
+📊 **24h Change:** ${changeText}${priceData.change24h.toFixed(2)}%
+
+📈 **Next Levels:**
+⬆️ **Up:** $${(level + 0.001).toFixed(5)}
+⬇️ **Down:** $${(level - 0.001).toFixed(5)}
+
+⏰ ${new Date().toLocaleString()}
+🤖 UpdateBot Alert`;
 
     return {
-      content: `${emoji} **HOME Price Alert!**`,
+      content: fullMessage,
       embeds: [{
         title: `${emoji} HOME Price Level Alert!`,
         description: `HOME token has ${direction} the $${level.toFixed(5)} level`,
@@ -137,7 +152,7 @@ class DiscordService {
           },
           {
             name: "📊 24h Change",
-            value: `${priceData.change24h >= 0 ? "+" : ""}${priceData.change24h.toFixed(2)}%`,
+            value: `${changeText}${priceData.change24h.toFixed(2)}%`,
             inline: true,
           },
           {
@@ -154,6 +169,66 @@ class DiscordService {
         timestamp: new Date().toISOString(),
         footer: {
           text: "UpdateBot • CoinGecko Data",
+        }
+      }]
+    };
+  }
+
+  /**
+   * Create a price update embed (regular updates, not alerts)
+   * @param {Object} priceData - Price data from CoinGecko
+   * @param {number} nextUpLevel - Next level above current price
+   * @param {number} nextDownLevel - Next level below current price
+   */
+  createPriceUpdate(priceData, nextUpLevel, nextDownLevel) {
+    const changeColor = priceData.change24h >= 0 ? 0x00ff00 : 0xff0000;
+    const changeEmoji = priceData.change24h >= 0 ? "📈" : "📉";
+    const changeText = priceData.change24h >= 0 ? "+" : "";
+
+    // Create a comprehensive message in case embed fails
+    const fullMessage = `📊 **HOME Token Price Update**
+
+💰 **Current Price:** $${priceData.price.toFixed(6)}
+📊 **24h Change:** ${changeText}${priceData.change24h.toFixed(2)}% ${changeEmoji}
+⏰ **Update Time:** ${new Date().toLocaleTimeString()}
+
+🎯 **Next Alert Levels:**
+⬆️ **Up:** $${nextUpLevel.toFixed(5)}
+⬇️ **Down:** $${nextDownLevel.toFixed(5)}
+
+🤖 UpdateBot • Regular Update`;
+
+    return {
+      content: fullMessage,
+      embeds: [{
+        title: `${changeEmoji} HOME Token Status`,
+        description: `Current price monitoring update`,
+        color: changeColor,
+        fields: [
+          {
+            name: "💰 Current Price",
+            value: `$${priceData.price.toFixed(6)}`,
+            inline: true,
+          },
+          {
+            name: "📊 24h Change",
+            value: `${changeText}${priceData.change24h.toFixed(2)}%`,
+            inline: true,
+          },
+          {
+            name: "⏰ Update Time",
+            value: new Date().toLocaleTimeString(),
+            inline: true,
+          },
+          {
+            name: "🎯 Next Alert Levels",
+            value: `⬆️ $${nextUpLevel.toFixed(5)}\n⬇️ $${nextDownLevel.toFixed(5)}`,
+            inline: false,
+          }
+        ],
+        timestamp: new Date().toISOString(),
+        footer: {
+          text: "UpdateBot • Regular Price Update",
         }
       }]
     };

@@ -7,6 +7,7 @@ class UpdateBot {
         this.config = {
             thresholdIncrement: parseFloat(process.env.THRESHOLD_INCREMENT) || 0.001,
             checkInterval: parseInt(process.env.CHECK_INTERVAL) || 60000,
+            sendUpdatesEvery: parseInt(process.env.SEND_UPDATES_EVERY) || 10,
             channelId: process.env.CHANNEL_ID,
             userId: process.env.USER_ID, // If not provided, will use token owner
             token: process.env.DISCORD_TOKEN
